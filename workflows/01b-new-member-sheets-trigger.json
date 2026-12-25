@@ -1,0 +1,126 @@
+{
+  "name": "1B - New Member Entry (Google Sheets Trigger Alternative)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            { "mode": "everyMinute" }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "wf1b-sheets-trigger",
+      "name": "On Row Added (Members)",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_TRIGGER_CREDENTIAL_ID",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const planMonths = { 'Monthly': 1, 'Quarterly': 3, 'Half-yearly': 6, 'Yearly': 12 };\nfunction addMonths(isoDate, months) {\n  const [y, m, d] = isoDate.split('-').map(Number);\n  const total = (m - 1) + months;\n  const ny = y + Math.floor(total / 12);\n  const nm = total % 12;\n  const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();\n  const nd = Math.min(d, lastDay);\n  return ny + '-' + String(nm + 1).padStart(2, '0') + '-' + String(nd).padStart(2, '0');\n}\nreturn $input.all().filter(item => item.json.phone && item.json.name).map((item, idx) => {\n  const r = item.json;\n  let phone = String(r.phone || '').replace(/\\D/g, '');\n  if (phone.length === 10) phone = '91' + phone;\n  const months = planMonths[r.plan] || Number(r.plan_months) || 1;\n  const start = String(r.start_date || '').slice(0, 10);\n  return {\n    json: {\n      member_id: r.member_id || ('GYM-' + String(Date.now() + idx).slice(-6)),\n      name: String(r.name).trim(),\n      phone,\n      plan: r.plan || 'Monthly',\n      plan_months: months,\n      start_date: start,\n      expiry_date: r.expiry_date || (start ? addMonths(start, months) : ''),\n      whatsapp_consent: r.whatsapp_consent || 'No'\n    }\n  };\n});"
+      },
+      "id": "wf1b-code",
+      "name": "Normalize Row Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "conditions": [
+            {
+              "id": "consent-check",
+              "leftValue": "={{ $json.whatsapp_consent }}",
+              "rightValue": "Yes",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "wf1b-if",
+      "name": "IF Consent Given",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendTemplate",
+        "phoneNumberId": "REPLACE_WITH_WHATSAPP_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "gym_member_welcome|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  { "type": "text", "text": "={{ $json.name }}" },
+                  { "type": "text", "text": "={{ $json.plan }}" },
+                  { "type": "text", "text": "={{ $json.start_date }}" },
+                  { "type": "text", "text": "={{ $json.expiry_date }}" },
+                  { "type": "text", "text": "={{ $json.member_id }}" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "wf1b-whatsapp",
+      "name": "Send Welcome Template",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [960, 280],
+      "disabled": true,
+      "continueOnFail": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On Row Added (Members)": {
+      "main": [[{ "node": "Normalize Row Data", "type": "main", "index": 0 }]]
+    },
+    "Normalize Row Data": {
+      "main": [[{ "node": "IF Consent Given", "type": "main", "index": 0 }]]
+    },
+    "IF Consent Given": {
+      "main": [[{ "node": "Send Welcome Template", "type": "main", "index": 0 }], []]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

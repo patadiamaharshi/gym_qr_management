@@ -1,0 +1,142 @@
+{
+  "name": "4 - Daily Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf4-schedule",
+      "name": "Schedule Trigger (8:00 AM IST)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "wf4-get-rows",
+      "name": "Get Row(s) from Members",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [460, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });\nconst rows = $input.all().map(i => i.json).filter(r => r.member_id);\n\nconst active = rows.filter(r => r.expiry_date && r.expiry_date >= today);\nconst expired = rows.filter(r => r.expiry_date && r.expiry_date < today);\nconst pending = rows.filter(r => r.payment_status === 'Pending');\n\nconst names = list => list.length ? list.map(r => r.name).join(', ') : 'Koi nahi';\n\nconst text =\n  'Gym report ' + today + '\\n' +\n  'Active members: ' + active.length + '\\n' +\n  'Expired memberships: ' + expired.length + ' (' + names(expired) + ')\\n' +\n  'Pending payments: ' + pending.length + ' (' + names(pending) + ')';\n\nreturn [{\n  json: {\n    date: today,\n    active: active.length,\n    expired: expired.length,\n    pending: pending.length,\n    text\n  }\n}];"
+      },
+      "id": "wf4-code",
+      "name": "Build Daily Report Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_OWNER_EMAIL",
+        "subject": "=Gym report {{ $json.date }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "wf4-gmail",
+      "name": "Send Email Report (Recommended)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [960, 220],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendTemplate",
+        "phoneNumberId": "REPLACE_WITH_WHATSAPP_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "REPLACE_WITH_OWNER_WHATSAPP_NUMBER",
+        "template": "gym_owner_daily_report|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  { "type": "text", "text": "={{ $json.date }}" },
+                  { "type": "text", "text": "={{ $json.active }}" },
+                  { "type": "text", "text": "={{ $json.expired }}" },
+                  { "type": "text", "text": "={{ $json.pending }}" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "wf4-whatsapp",
+      "name": "Optional: Send WhatsApp Report",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [960, 400],
+      "disabled": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (8:00 AM IST)": {
+      "main": [[{ "node": "Get Row(s) from Members", "type": "main", "index": 0 }]]
+    },
+    "Get Row(s) from Members": {
+      "main": [[{ "node": "Build Daily Report Summary", "type": "main", "index": 0 }]]
+    },
+    "Build Daily Report Summary": {
+      "main": [
+        [
+          { "node": "Send Email Report (Recommended)", "type": "main", "index": 0 },
+          { "node": "Optional: Send WhatsApp Report", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

@@ -1,0 +1,194 @@
+{
+  "name": "1 - New Member Entry",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Gym Registration",
+        "formDescription": "Naye member ki details bharo. Details seedha Gym Manager Google Sheet mein save ho jayengi.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldType": "text",
+              "placeholder": "10 digit mobile number (e.g. 9876543210)",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Plan",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "Monthly" },
+                  { "option": "Quarterly" },
+                  { "option": "Half-yearly" },
+                  { "option": "Yearly" }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fee",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Start Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Mujhe WhatsApp par membership updates chahiye",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "Yes" },
+                  { "option": "No" }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf1-form-trigger",
+      "name": "Gym Registration Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [240, 300],
+      "webhookId": "gym-registration-form"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const planMonths = { 'Monthly': 1, 'Quarterly': 3, 'Half-yearly': 6, 'Yearly': 12 };\n\nfunction addMonths(isoDate, months) {\n  const [y, m, d] = isoDate.split('-').map(Number);\n  const total = (m - 1) + months;\n  const ny = y + Math.floor(total / 12);\n  const nm = total % 12;\n  const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();\n  const nd = Math.min(d, lastDay);\n  return ny + '-' + String(nm + 1).padStart(2, '0') + '-' + String(nd).padStart(2, '0');\n}\n\nreturn $input.all().map((item, idx) => {\n  const f = item.json;\n  let phone = String(f['Phone'] || '').replace(/\\D/g, '');\n  if (phone.length === 10) phone = '91' + phone;\n  const months = planMonths[f['Plan']] || 1;\n  const start = String(f['Start Date'] || '').slice(0, 10);\n  const consentRaw = f['Mujhe WhatsApp par membership updates chahiye'];\n  const whatsappConsent = (consentRaw === true || String(consentRaw).toLowerCase() === 'yes') ? 'Yes' : 'No';\n  return {\n    json: {\n      member_id: 'GYM-' + String(Date.now() + idx).slice(-6),\n      name: String(f['Name'] || '').trim(),\n      phone: phone,\n      plan: f['Plan'],\n      plan_months: months,\n      fee: Number(f['Fee'] || 0),\n      start_date: start,\n      expiry_date: start ? addMonths(start, months) : '',\n      payment_status: 'Pending',\n      last_payment_date: '',\n      last_reminder_date: '',\n      last_payment_ref: '',\n      whatsapp_consent: whatsappConsent\n    }\n  };\n});"
+      },
+      "id": "wf1-code",
+      "name": "Format Phone & Calculate Expiry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "member_id": "={{ $json.member_id }}",
+            "name": "={{ $json.name }}",
+            "phone": "={{ $json.phone }}",
+            "plan": "={{ $json.plan }}",
+            "plan_months": "={{ $json.plan_months }}",
+            "fee": "={{ $json.fee }}",
+            "start_date": "={{ $json.start_date }}",
+            "expiry_date": "={{ $json.expiry_date }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "last_payment_date": "={{ $json.last_payment_date }}",
+            "last_reminder_date": "={{ $json.last_reminder_date }}",
+            "last_payment_ref": "={{ $json.last_payment_ref }}",
+            "whatsapp_consent": "={{ $json.whatsapp_consent }}"
+          },
+          "matchingColumns": ["phone"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf1-sheets",
+      "name": "Append or Update Row (Members)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [720, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendTemplate",
+        "phoneNumberId": "REPLACE_WITH_WHATSAPP_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "gym_member_welcome|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  { "type": "text", "text": "={{ $json.name }}" },
+                  { "type": "text", "text": "={{ $json.plan }}" },
+                  { "type": "text", "text": "={{ $json.start_date }}" },
+                  { "type": "text", "text": "={{ $json.expiry_date }}" },
+                  { "type": "text", "text": "={{ $json.member_id }}" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "wf1-whatsapp-welcome",
+      "name": "Optional: Welcome WhatsApp Template",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [960, 300],
+      "disabled": true,
+      "continueOnFail": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gym Registration Form": {
+      "main": [
+        [
+          { "node": "Format Phone & Calculate Expiry", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Format Phone & Calculate Expiry": {
+      "main": [
+        [
+          { "node": "Append or Update Row (Members)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Append or Update Row (Members)": {
+      "main": [
+        [
+          { "node": "Optional: Welcome WhatsApp Template", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

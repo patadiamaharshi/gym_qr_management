@@ -1,0 +1,4 @@
+member_id,name,phone,plan,plan_months,fee,start_date,expiry_date,payment_status,last_payment_date,last_reminder_date,last_payment_ref
+GYM-001,Rohit Kumar,919000000001,Monthly,1,1200,2026-11-01,2026-12-01,Paid,2026-11-01,,
+GYM-002,Neha Singh,919000000002,Quarterly,3,3000,2026-09-10,2026-12-10,Paid,2026-09-10,,
+GYM-003,Amit Verma,919000000003,Monthly,1,1200,2026-10-05,2026-11-05,Pending,,,

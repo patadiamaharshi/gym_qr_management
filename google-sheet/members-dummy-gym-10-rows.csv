@@ -1,0 +1,11 @@
+member_id,name,phone,plan,plan_months,fee,start_date,expiry_date,payment_status,last_payment_date,last_reminder_date,last_payment_ref,whatsapp_consent
+GYM-001,Rohit Kumar,919000000001,Monthly,1,1200,2026-11-25,2026-12-25,Paid,2026-11-25,,,Yes
+GYM-002,Neha Singh,919000000002,Quarterly,3,3000,2026-09-28,2026-12-28,Paid,2026-09-28,,,Yes
+GYM-003,Amit Verma,919000000003,Monthly,1,1200,2026-10-05,2026-11-05,Pending,,,,Yes
+GYM-004,Priya Sharma,919000000004,Half-yearly,6,5500,2026-08-15,2027-02-15,Paid,2026-08-15,2026-08-12,plink_demo_004,Yes
+GYM-005,Vikram Patel,919000000005,Yearly,12,9999,2026-01-31,2027-01-31,Paid,2026-01-31,,plink_demo_005,Yes
+GYM-006,Anjali Nair,919000000006,Monthly,1,1200,2026-11-28,2026-12-28,Pending,,,,Yes
+GYM-007,Karan Malhotra,919000000007,Monthly,1,1200,2026-11-25,2026-12-25,Paid,2026-11-25,2026-12-25,plink_demo_007,Yes
+GYM-008,Sneha Joshi,919000000008,Quarterly,3,3000,2026-09-28,2026-12-28,Paid,2026-09-28,,,No
+GYM-009,Rahul Desai,,Monthly,1,1200,2026-11-28,2026-12-28,Pending,,,,Yes
+GYM-010,Pooja Mehta,919000000010,Monthly,1,1200,2026-10-01,2026-11-01,Paid,2026-10-01,,plink_demo_010,Yes

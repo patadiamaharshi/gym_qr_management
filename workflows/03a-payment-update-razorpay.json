@@ -1,0 +1,198 @@
+{
+  "name": "3A - Payment Update (Razorpay Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "razorpay-gym-payment",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "wf3a-webhook",
+      "name": "Razorpay Webhook (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300],
+      "webhookId": "razorpay-gym-payment"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nconst webhookSecret = $env.RAZORPAY_WEBHOOK_SECRET || 'REPLACE_WITH_RAZORPAY_WEBHOOK_SECRET';\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst receivedSignature = headers['x-razorpay-signature'] || headers['X-Razorpay-Signature'] || '';\n\nlet rawBody = '';\nif (typeof item.json.rawBody === 'string') {\n  rawBody = item.json.rawBody;\n} else if (item.binary && item.binary.data && item.binary.data.data) {\n  rawBody = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n} else {\n  rawBody = JSON.stringify(item.json.body || {});\n}\n\nconst expectedSignature = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');\nconst a = Buffer.from(expectedSignature, 'utf8');\nconst b = Buffer.from(String(receivedSignature), 'utf8');\nconst isValid = a.length === b.length && crypto.timingSafeEqual(a, b);\n\nreturn [{ json: { ...item.json, signature_valid: isValid } }];"
+      },
+      "id": "wf3a-verify",
+      "name": "Verify HMAC SHA256 Signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "sig-valid",
+              "leftValue": "={{ $json.signature_valid }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "wf3a-if-sig",
+      "name": "IF Signature Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [620, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "event-check",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "payment_link.paid",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "wf3a-if-event",
+      "name": "IF payment_link.paid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [840, 280]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const b = $input.first().json.body;\nconst e = b.payload.payment_link.entity;\nreturn [{\n  json: {\n    event: b.event,\n    member_id: e.reference_id,\n    link_id: e.id,\n    amount_paid: e.amount_paid / 100\n  }\n}];"
+      },
+      "id": "wf3a-extract",
+      "name": "Extract Payment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1060, 260]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "member_id",
+              "lookupValue": "={{ $json.member_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf3a-get-row",
+      "name": "Get Member by member_id",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1280, 260],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function addMonths(isoDate, months) {\n  const [y, m, d] = isoDate.split('-').map(Number);\n  const total = (m - 1) + months;\n  const ny = y + Math.floor(total / 12);\n  const nm = total % 12;\n  const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();\n  const nd = Math.min(d, lastDay);\n  return ny + '-' + String(nm + 1).padStart(2, '0') + '-' + String(nd).padStart(2, '0');\n}\n\nconst row = $input.first().json;\nconst pay = $('Extract Payment').first().json;\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });\n\nif (row.last_payment_ref === pay.link_id) return [];\n\nconst firstPayment = !row.last_payment_date;\nconst base = row.expiry_date > today ? row.expiry_date : today;\nconst newExpiry = firstPayment ? row.expiry_date : addMonths(base, Number(row.plan_months));\n\nreturn [{\n  json: {\n    member_id: row.member_id,\n    payment_status: 'Paid',\n    last_payment_date: today,\n    expiry_date: newExpiry,\n    last_payment_ref: pay.link_id\n  }\n}];"
+      },
+      "id": "wf3a-compute",
+      "name": "Compute New Expiry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 260]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "member_id": "={{ $json.member_id }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "last_payment_date": "={{ $json.last_payment_date }}",
+            "expiry_date": "={{ $json.expiry_date }}",
+            "last_payment_ref": "={{ $json.last_payment_ref }}"
+          },
+          "matchingColumns": ["member_id"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf3a-update",
+      "name": "Update Member Payment Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1720, 260],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Razorpay Webhook (POST)": {
+      "main": [[{ "node": "Verify HMAC SHA256 Signature", "type": "main", "index": 0 }]]
+    },
+    "Verify HMAC SHA256 Signature": {
+      "main": [[{ "node": "IF Signature Valid", "type": "main", "index": 0 }]]
+    },
+    "IF Signature Valid": {
+      "main": [[{ "node": "IF payment_link.paid", "type": "main", "index": 0 }], []]
+    },
+    "IF payment_link.paid": {
+      "main": [[{ "node": "Extract Payment", "type": "main", "index": 0 }], []]
+    },
+    "Extract Payment": {
+      "main": [[{ "node": "Get Member by member_id", "type": "main", "index": 0 }]]
+    },
+    "Get Member by member_id": {
+      "main": [[{ "node": "Compute New Expiry", "type": "main", "index": 0 }]]
+    },
+    "Compute New Expiry": {
+      "main": [[{ "node": "Update Member Payment Status", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

@@ -1,0 +1,154 @@
+{
+  "name": "2 - Expiry Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf2-schedule",
+      "name": "Schedule Trigger (9:00 AM IST)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "wf2-get-rows",
+      "name": "Get Row(s) from Members",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const REMIND_DAYS = [3, 0]; // expiry se kitne din pehle reminder bhejna hai\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });\n\nfunction toUtc(iso) {\n  const [y, m, d] = iso.split('-').map(Number);\n  return Date.UTC(y, m - 1, d);\n}\n\nreturn $input.all().filter(item => {\n  const r = item.json;\n  if (!r.expiry_date || !r.phone) return false;\n  if (r.whatsapp_consent !== undefined && String(r.whatsapp_consent).trim() !== '') {\n    const consent = String(r.whatsapp_consent).trim().toLowerCase();\n    if (consent !== 'yes' && consent !== 'true') return false;\n  }\n  if (String(r.last_reminder_date || '').trim() === today) return false;\n  const daysLeft = Math.round((toUtc(String(r.expiry_date).slice(0, 10)) - toUtc(today)) / 86400000);\n  return REMIND_DAYS.includes(daysLeft);\n});"
+      },
+      "id": "wf2-filter",
+      "name": "Filter Due Reminders (3d & 0d)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendTemplate",
+        "phoneNumberId": "REPLACE_WITH_WHATSAPP_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "gym_expiry_reminder|en",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  { "type": "text", "text": "={{ $json.name }}" },
+                  { "type": "text", "text": "={{ $json.expiry_date }}" }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "wf2-whatsapp",
+      "name": "WhatsApp Send Template",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [920, 300],
+      "continueOnFail": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $('Filter Due Reminders (3d & 0d)').item.json.phone }}",
+            "last_reminder_date": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd') }}"
+          },
+          "matchingColumns": ["phone"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf2-update-row",
+      "name": "Update last_reminder_date",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1160, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (9:00 AM IST)": {
+      "main": [[{ "node": "Get Row(s) from Members", "type": "main", "index": 0 }]]
+    },
+    "Get Row(s) from Members": {
+      "main": [[{ "node": "Filter Due Reminders (3d & 0d)", "type": "main", "index": 0 }]]
+    },
+    "Filter Due Reminders (3d & 0d)": {
+      "main": [[{ "node": "WhatsApp Send Template", "type": "main", "index": 0 }]]
+    },
+    "WhatsApp Send Template": {
+      "main": [[{ "node": "Update last_reminder_date", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

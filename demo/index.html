@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n8n Gym Manager Automation — Interactive Demo &amp; Toolkit</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+      --soft: #F2EDE4;
+      --border: #E4DCCE;
+      --ink: #221E1A;
+      --muted: #6E655B;
+      --accent: #BF5B38;
+      --accent-dark: #9E4728;
+      --accent-soft: #FBECE6;
+      --green: #1E7A4D;
+      --green-soft: #E6F4EC;
+      --amber: #B26A00;
+      --amber-soft: #FEF3DC;
+      --red: #B42318;
+      --red-soft: #FDECEA;
+      --code-bg: #1E1C1A;
+      --code-fg: #F5EFE6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.92;
+    }
+    header .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+    }
+    nav.tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 12px 24px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    nav.tabs button {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    nav.tabs button.active, nav.tabs button:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kpi .value { font-size: 32px; font-weight: 800; margin: 4px 0; color: var(--ink); }
+    .kpi .hint { font-size: 12px; color: var(--muted); }
+    .kpi.accent .value { color: var(--accent); }
+    .kpi.green .value { color: var(--green); }
+    .kpi.red .value { color: var(--red); }
+    .kpi.amber .value { color: var(--amber); }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    h3 { margin: 0 0 8px; font-size: 15px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: var(--soft); font-weight: 700; font-size: 12px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+    .b-muted { background: var(--soft); color: var(--muted); }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input[type="checkbox"] { width: auto; margin-right: 8px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn:hover { background: var(--accent-dark); }
+    .btn-secondary { background: var(--soft); color: var(--ink); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #e8e0d4; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .log {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+    .wa-bubble {
+      background: #E7F8E8;
+      border: 1px solid #C5E8C8;
+      border-radius: 12px 12px 12px 2px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      margin-bottom: 10px;
+      color: #14361A;
+    }
+    .wa-bubble small { display: block; color: #3A6B42; font-size: 11px; margin-bottom: 4px; font-weight: 700; }
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .checklist-item.done span { text-decoration: line-through; color: var(--muted); }
+    .qr-poster {
+      border: 2px dashed var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      background: #fff;
+    }
+    .qr-poster img {
+      max-width: 220px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      background: #fff;
+    }
+    .progress-bar {
+      height: 8px;
+      background: var(--soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 16px;
+    }
+    .progress-bar > div {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+    @media print {
+      header, nav.tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .panel { display: none !important; }
+      #tab-wf1 { display: block !important; }
+      .qr-poster { border: 2px solid #000; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>n8n Gym Manager Automation — Interactive Demo Studio</h1>
+      <p>Based line-by-line on ScaleRevenue.ai Complete Setup Guide (4 Workflows · Error Alert · Sales &amp; Checklist)</p>
+    </div>
+    <div class="meta">
+      <span class="pill" id="today-pill">IST: --</span>
+      <span class="pill">Timezone: Asia/Kolkata</span>
+      <span class="pill">Demo Mode (Local)</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="dashboard">Dashboard &amp; Members</button>
+    <button data-tab="wf1">WF1: Member Entry + QR</button>
+    <button data-tab="wf2">WF2: Expiry Reminder</button>
+    <button data-tab="wf3">WF3: Payment Update</button>
+    <button data-tab="wf4">WF4: Daily Report &amp; Error</button>
+    <button data-tab="checklist">Checklist &amp; Copy Studio</button>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="panel active">
+      <div class="grid-4">
+        <div class="kpi"><div class="label">Total Members</div><div class="value" id="kpi-total">0</div><div class="hint">=COUNTA(Members!A2:A)</div></div>
+        <div class="kpi green"><div class="label">Active Members</div><div class="value" id="kpi-active">0</div><div class="hint">expiry_date &gt;= today</div></div>
+        <div class="kpi red"><div class="label">Expired Members</div><div class="value" id="kpi-expired">0</div><div class="hint">expiry_date &lt; today</div></div>
+        <div class="kpi amber"><div class="label">Pending Payments</div><div class="value" id="kpi-pending">0</div><div class="hint">payment_status = "Pending"</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h2>Tab 1: Members (Live Dummy Gym)</h2>
+            <p class="sub" style="margin:0;">Exact 12 base columns + <code>whatsapp_consent</code> (Col M). Dates are strictly plain-text <code>YYYY-MM-DD</code>.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="exportCsv()">Export CSV</button>
+            <button class="btn btn-secondary" onclick="resetDemo()">Reset Dummy Data</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>member_id</th><th>name</th><th>phone</th><th>plan</th><th>mo</th><th>fee</th>
+                <th>start_date</th><th>expiry_date</th><th>payment_status</th>
+                <th>last_payment_date</th><th>last_reminder_date</th><th>last_payment_ref</th><th>consent</th>
+              </tr>
+            </thead>
+            <tbody id="members-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- WF1 -->
+    <section id="tab-wf1" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Workflow 1 — Gym Registration Form</h2>
+          <p class="sub">Normalizes phone to <code>91XXXXXXXXXX</code>, computes month-end-safe <code>expiry_date</code> (31 Jan + 1m = 28 Feb), upserts on <code>phone</code> (no duplicates).</p>
+          <form id="wf1-form" onsubmit="handleWf1Submit(event)">
+            <label>Name</label>
+            <input id="wf1-name" required placeholder="e.g. Rohan Mehta" />
+            <label>Phone (10 digits or with +91 / spaces)</label>
+            <input id="wf1-phone" required placeholder="e.g. +91 98765 43210" />
+            <label>Plan</label>
+            <select id="wf1-plan">
+              <option value="Monthly">Monthly (1 month)</option>
+              <option value="Quarterly">Quarterly (3 months)</option>
+              <option value="Half-yearly">Half-yearly (6 months)</option>
+              <option value="Yearly">Yearly (12 months)</option>
+            </select>
+            <label>Fee (₹)</label>
+            <input id="wf1-fee" type="number" value="1200" required />
+            <label>Start Date (try 2026-01-31!)</label>
+            <input id="wf1-start" type="date" required />
+            <div class="check-row">
+              <input id="wf1-consent" type="checkbox" checked />
+              <span>Mujhe WhatsApp par membership updates chahiye (Opt-in Consent)</span>
+            </div>
+            <button type="submit" class="btn">Run Workflow 1 (Save / Upsert)</button>
+          </form>
+          <div style="margin-top:14px;" class="log" id="wf1-log">Submit the form to see Workflow 1 output JSON...</div>
+        </div>
+
+        <div class="card">
+          <h2>Front-Desk QR Code Standee (Production Form URL)</h2>
+          <p class="sub">Bookmark the n8n <strong>Production URL</strong> on the front-desk tablet or print this QR poster for walk-in members to scan &amp; register.</p>
+          <div class="no-print">
+            <label>Gym Name (Poster Heading)</label>
+            <input id="qr-gym-name" value="IronFit Gym" oninput="updateQrPoster()" />
+            <label>Workflow 1 Production Form URL</label>
+            <input id="qr-url" value="https://your-n8n-instance.example/form/gym-registration-form" oninput="updateQrPoster()" />
+            <div class="btn-row">
+              <button class="btn" type="button" onclick="window.print()">Print QR Poster</button>
+              <button class="btn btn-secondary" type="button" onclick="copyText(document.getElementById('qr-url').value, this)">Copy Form URL</button>
+            </div>
+          </div>
+          <div class="qr-poster" style="margin-top:16px;">
+            <div style="font-size:12px;letter-spacing:0.12em;color:var(--accent);font-weight:800;">MEMBER REGISTRATION</div>
+            <h3 id="poster-title" style="font-size:24px;margin:4px 0 8px;">IronFit Gym</h3>
+            <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">Scan karke apna membership form 30 second mein bharein</p>
+            <img id="qr-img" alt="QR Code for Gym Registration Form" src="" />
+            <p id="poster-url" style="font-size:11px;color:var(--muted);word-break:break-all;margin:10px 0 0;"></p>
+            <p style="font-size:11px;color:var(--muted);margin:6px 0 0;">Offline fallback: Open the Production Form URL directly in browser</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WF2 -->
+    <section id="tab-wf2" class="panel">
+      <div class="card">
+        <h2>Workflow 2 — Expiry Reminder (Schedule: 9:00 AM IST)</h2>
+        <p class="sub">Filters <code>REMIND_DAYS = [3, 0]</code>, skips blank phone/expiry, skips <code>last_reminder_date === today</code>, and enforces <code>whatsapp_consent === "Yes"</code>.</p>
+        <div class="btn-row">
+          <button class="btn" onclick="runWf2(false)">Dry Run Filter (Preview Only)</button>
+          <button class="btn" onclick="runWf2(true)">Send Reminders &amp; Update last_reminder_date</button>
+        </div>
+        <div class="note">Running a second time on the same day should send <strong>0 messages</strong> because <code>last_reminder_date</code> is already set to today!</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>WhatsApp Template Preview (Utility Category)</h3>
+          <div id="wf2-previews"><p class="sub">Click a button above to preview matching messages.</p></div>
+        </div>
+        <div class="card">
+          <h3>Execution Log (Sent vs Skipped)</h3>
+          <div class="log" id="wf2-log">Waiting to run Workflow 2...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WF3 -->
+    <section id="tab-wf3" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Workflow 3A — Razorpay Webhook (<code>payment_link.paid</code>)</h2>
+          <p class="sub">Simulates HMAC-verified webhook payload. Try sending the <strong>same Link ID twice</strong> to test idempotency!</p>
+          <label>Member ID (Razorpay <code>reference_id</code>)</label>
+          <select id="wf3a-member"></select>
+          <label>Razorpay Payment Link ID (<code>link_id</code>)</label>
+          <input id="wf3a-link-id" value="plink_TEST_9001" />
+          <label>Amount Paid (₹ — converted to paise in webhook)</label>
+          <input id="wf3a-amount" type="number" value="1200" />
+          <div class="btn-row">
+            <button class="btn" onclick="runWf3a(true)">Send Valid Signed Webhook</button>
+            <button class="btn btn-secondary" onclick="runWf3a(false)">Test Tampered Signature</button>
+          </div>
+          <div class="log" style="margin-top:14px;" id="wf3a-log">Ready to simulate Razorpay webhook...</div>
+        </div>
+
+        <div class="card">
+          <h2>Workflow 3B — Cash / UPI Record Payment Form</h2>
+          <p class="sub">For gyms without online payment links. Normalizes phone, looks up member, and runs the same renewal logic with <code>manual-&lt;timestamp&gt;</code>.</p>
+          <label>Member Phone (10 digits or 91...)</label>
+          <input id="wf3b-phone" value="9000000003" />
+          <label>Amount (₹)</label>
+          <input id="wf3b-amount" type="number" value="1200" />
+          <label>Payment Mode</label>
+          <select id="wf3b-mode"><option>UPI</option><option>Cash</option></select>
+          <button class="btn" onclick="runWf3b()">Record Cash / UPI Payment</button>
+          <div class="log" style="margin-top:14px;" id="wf3b-log">Ready to record Cash/UPI payment...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WF4 -->
+    <section id="tab-wf4" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Workflow 4 — Daily Owner Report (8:00 AM IST)</h2>
+          <p class="sub"><strong>Tareeka 1 (Recommended): Email / Gmail</strong> — includes member names, zero WhatsApp template cost.</p>
+          <div class="log" id="wf4-email-preview"></div>
+          <h3 style="margin-top:16px;">Tareeka 2: Single-Line WhatsApp Template</h3>
+          <div class="wa-bubble" id="wf4-wa-preview"></div>
+          <button class="btn" onclick="renderWf4()">Refresh Report From Live Data</button>
+        </div>
+        <div class="card">
+          <h2>Workflow 5 — Error Trigger Alert Simulator</h2>
+          <p class="sub">In n8n, attach <code>5 - Error Alert Workflow</code> as the Error Workflow in every production workflow's Settings.</p>
+          <button class="btn" onclick="simulateError()">Simulate Workflow Failure Alert</button>
+          <div class="log" style="margin-top:14px;" id="wf5-log">Click above to preview the failure alert sent to the admin...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHECKLIST & COPY STUDIO -->
+    <section id="tab-checklist" class="panel">
+      <div class="card">
+        <h2>12-Point Implementation Checklist (Chapter 10)</h2>
+        <p class="sub" id="checklist-progress-text">0 / 12 completed</p>
+        <div class="progress-bar"><div id="checklist-bar" style="width:0%"></div></div>
+        <div id="checklist-container"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Dashboard Tab Formulas (Copy-Paste)</h3>
+          <pre class="log" id="copy-formulas">Total members:    =COUNTA(Members!A2:A)
+Active members:   =SUMPRODUCT((Members!H2:H&lt;&gt;"")*(Members!H2:H&gt;=TEXT(TODAY(),"yyyy-mm-dd")))
+Expired members:  =SUMPRODUCT((Members!H2:H&lt;&gt;"")*(Members!H2:H&lt;TEXT(TODAY(),"yyyy-mm-dd")))
+Pending payments: =COUNTIF(Members!I2:I,"Pending")</pre>
+          <button class="btn btn-secondary" onclick="copyText(document.getElementById('copy-formulas').textContent, this)">Copy Formulas</button>
+        </div>
+        <div class="card">
+          <h3>WhatsApp Utility Templates (Meta Manager)</h3>
+          <pre class="log" id="copy-templates">[Expiry Reminder - UTILITY]
+Namaste {{1}}, aapki gym membership {{2}} ko khatam ho rahi hai. Renew karne ke liye gym par aayein ya hamse sampark karein. Dhanyavaad!
+
+[Owner Daily Report - UTILITY]
+Gym report {{1}}: Active {{2}}, Expired {{3}}, Pending payments {{4}}. Poori list Sheet ke Dashboard tab par dekhein.</pre>
+          <button class="btn btn-secondary" onclick="copyText(document.getElementById('copy-templates').textContent, this)">Copy Templates</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const planMonths = { 'Monthly': 1, 'Quarterly': 3, 'Half-yearly': 6, 'Yearly': 12 };
+    const REMIND_DAYS = [3, 0];
+    const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    document.getElementById('today-pill').textContent = 'IST: ' + TODAY;
+
+    function addMonths(isoDate, months) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const total = (m - 1) + months;
+      const ny = y + Math.floor(total / 12);
+      const nm = total % 12;
+      const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+      const nd = Math.min(d, lastDay);
+      return ny + '-' + String(nm + 1).padStart(2, '0') + '-' + String(nd).padStart(2, '0');
+    }
+    function addDays(isoDate, days) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return dt.toISOString().slice(0, 10);
+    }
+    function toUtc(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+    function cleanPhone(raw) {
+      let phone = String(raw || '').replace(/\D/g, '');
+      if (phone.length === 10) phone = '91' + phone;
+      return phone;
+    }
+
+    function initialMembers() {
+      return [
+        { member_id: 'GYM-001', name: 'Rohit Kumar', phone: '919000000001', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addMonths(TODAY, -1), expiry_date: TODAY, payment_status: 'Paid', last_payment_date: addMonths(TODAY, -1), last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-002', name: 'Neha Singh', phone: '919000000002', plan: 'Quarterly', plan_months: 3, fee: 3000, start_date: addMonths(addDays(TODAY, 3), -3), expiry_date: addDays(TODAY, 3), payment_status: 'Paid', last_payment_date: addMonths(addDays(TODAY, 3), -3), last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-003', name: 'Amit Verma', phone: '919000000003', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addDays(TODAY, -45), expiry_date: addDays(TODAY, -15), payment_status: 'Pending', last_payment_date: '', last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-004', name: 'Priya Sharma', phone: '919000000004', plan: 'Half-yearly', plan_months: 6, fee: 5500, start_date: addDays(TODAY, -60), expiry_date: addDays(TODAY, 120), payment_status: 'Paid', last_payment_date: addDays(TODAY, -60), last_reminder_date: '', last_payment_ref: 'plink_demo_004', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-005', name: 'Vikram Patel', phone: '919000000005', plan: 'Yearly', plan_months: 12, fee: 9999, start_date: '2026-01-31', expiry_date: '2027-01-31', payment_status: 'Paid', last_payment_date: '2026-01-31', last_reminder_date: '', last_payment_ref: 'plink_demo_005', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-006', name: 'Anjali Nair', phone: '919000000006', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addDays(TODAY, -27), expiry_date: addDays(TODAY, 3), payment_status: 'Pending', last_payment_date: '', last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-007', name: 'Karan Malhotra', phone: '919000000007', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addMonths(TODAY, -1), expiry_date: TODAY, payment_status: 'Paid', last_payment_date: addMonths(TODAY, -1), last_reminder_date: TODAY, last_payment_ref: 'plink_demo_007', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-008', name: 'Sneha Joshi', phone: '919000000008', plan: 'Quarterly', plan_months: 3, fee: 3000, start_date: addMonths(addDays(TODAY, 3), -3), expiry_date: addDays(TODAY, 3), payment_status: 'Paid', last_payment_date: addMonths(addDays(TODAY, 3), -3), last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'No' },
+        { member_id: 'GYM-009', name: 'Rahul Desai', phone: '', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addDays(TODAY, -27), expiry_date: addDays(TODAY, 3), payment_status: 'Pending', last_payment_date: '', last_reminder_date: '', last_payment_ref: '', whatsapp_consent: 'Yes' },
+        { member_id: 'GYM-010', name: 'Pooja Mehta', phone: '919000000010', plan: 'Monthly', plan_months: 1, fee: 1200, start_date: addDays(TODAY, -50), expiry_date: addDays(TODAY, -20), payment_status: 'Paid', last_payment_date: addDays(TODAY, -50), last_reminder_date: '', last_payment_ref: 'plink_demo_010', whatsapp_consent: 'Yes' }
+      ];
+    }
+
+    let members = initialMembers();
+
+    function renderAll() {
+      const active = members.filter(r => r.expiry_date && r.expiry_date >= TODAY);
+      const expired = members.filter(r => r.expiry_date && r.expiry_date < TODAY);
+      const pending = members.filter(r => r.payment_status === 'Pending');
+      document.getElementById('kpi-total').textContent = members.length;
+      document.getElementById('kpi-active').textContent = active.length;
+      document.getElementById('kpi-expired').textContent = expired.length;
+      document.getElementById('kpi-pending').textContent = pending.length;
+
+      const tbody = document.getElementById('members-tbody');
+      tbody.innerHTML = members.map(m => {
+        const payBadge = m.payment_status === 'Paid' ? 'b-green' : 'b-amber';
+        const consentBadge = m.whatsapp_consent === 'Yes' ? 'b-green' : 'b-muted';
+        const expClass = m.expiry_date < TODAY ? 'style="color:#B42318;font-weight:700;"' : '';
+        return `<tr>
+          <td><strong>${m.member_id}</strong></td>
+          <td>${m.name}</td>
+          <td>${m.phone || '<span class="badge b-red">Blank</span>'}</td>
+          <td>${m.plan}</td>
+          <td>${m.plan_months}</td>
+          <td>₹${m.fee}</td>
+          <td>${m.start_date}</td>
+          <td ${expClass}>${m.expiry_date}</td>
+          <td><span class="badge ${payBadge}">${m.payment_status}</span></td>
+          <td>${m.last_payment_date || '-'}</td>
+          <td>${m.last_reminder_date || '-'}</td>
+          <td>${m.last_payment_ref || '-'}</td>
+          <td><span class="badge ${consentBadge}">${m.whatsapp_consent}</span></td>
+        </tr>`;
+      }).join('');
+
+      const sel = document.getElementById('wf3a-member');
+      const prev = sel.value;
+      sel.innerHTML = members.map(m => `<option value="${m.member_id}">${m.member_id} — ${m.name} (${m.payment_status}, exp: ${m.expiry_date})</option>`).join('');
+      if (prev && members.some(m => m.member_id === prev)) sel.value = prev;
+
+      renderWf4();
+    }
+
+    function handleWf1Submit(e) {
+      e.preventDefault();
+      const name = document.getElementById('wf1-name').value.trim();
+      const phone = cleanPhone(document.getElementById('wf1-phone').value);
+      const plan = document.getElementById('wf1-plan').value;
+      const fee = Number(document.getElementById('wf1-fee').value);
+      const start = document.getElementById('wf1-start').value;
+      const consent = document.getElementById('wf1-consent').checked ? 'Yes' : 'No';
+      const months = planMonths[plan] || 1;
+      const expiry = addMonths(start, months);
+
+      const existingIdx = members.findIndex(m => m.phone && m.phone === phone);
+      const row = {
+        member_id: existingIdx >= 0 ? members[existingIdx].member_id : 'GYM-' + String(Date.now()).slice(-6),
+        name, phone, plan, plan_months: months, fee,
+        start_date: start, expiry_date: expiry,
+        payment_status: 'Pending', last_payment_date: '',
+        last_reminder_date: '', last_payment_ref: '', whatsapp_consent: consent
+      };
+      const action = existingIdx >= 0 ? 'UPDATED existing row (duplicate phone prevented!)' : 'APPENDED new row';
+      if (existingIdx >= 0) members[existingIdx] = row; else members.push(row);
+
+      document.getElementById('wf1-log').textContent = action + '\n' + JSON.stringify(row, null, 2);
+      renderAll();
+    }
+
+    function runWf2(sendNow) {
+      const eligible = [];
+      const skipped = [];
+      members.forEach(r => {
+        if (!r.expiry_date || !r.phone) { skipped.push(`${r.member_id} ${r.name}: missing phone or expiry_date`); return; }
+        if (String(r.whatsapp_consent).toLowerCase() !== 'yes') { skipped.push(`${r.member_id} ${r.name}: no WhatsApp opt-in consent`); return; }
+        if (r.last_reminder_date === TODAY) { skipped.push(`${r.member_id} ${r.name}: already reminded today (${TODAY})`); return; }
+        const daysLeft = Math.round((toUtc(r.expiry_date) - toUtc(TODAY)) / 86400000);
+        if (!REMIND_DAYS.includes(daysLeft)) { skipped.push(`${r.member_id} ${r.name}: ${daysLeft} days left (not in [3, 0])`); return; }
+        eligible.push({ row: r, daysLeft });
+      });
+
+      if (sendNow) eligible.forEach(({ row }) => { row.last_reminder_date = TODAY; });
+
+      document.getElementById('wf2-previews').innerHTML = eligible.length
+        ? eligible.map(({ row, daysLeft }) => `
+            <div class="wa-bubble">
+              <small>TO: ${row.phone} (${row.name} · ${daysLeft === 0 ? 'Expires Today' : 'Expires in 3 days'}) ${sendNow ? '✓ SENT' : '• PREVIEW'}</small>
+              Namaste ${row.name}, aapki gym membership ${row.expiry_date} ko khatam ho rahi hai. Renew karne ke liye gym par aayein ya hamse sampark karein. Dhanyavaad!
+            </div>`).join('')
+        : '<p class="sub">0 members due for reminder right now (no duplicate messages sent!).</p>';
+
+      document.getElementById('wf2-log').textContent =
+        `Mode: ${sendNow ? 'SEND & UPDATE SHEET' : 'DRY RUN'}\nEligible: ${eligible.length}\n` +
+        eligible.map(e => `  ✓ ${e.row.member_id} ${e.row.name} (${e.row.phone}, ${e.daysLeft}d)`).join('\n') +
+        `\n\nSkipped: ${skipped.length}\n` +
+        skipped.map(s => `  - ${s}`).join('\n');
+      renderAll();
+    }
+
+    function applyPaymentCompute(row, linkId, source) {
+      if (row.last_payment_ref === linkId) {
+        return { skipped: true, reason: `Idempotency guard: last_payment_ref already equals "${linkId}". Returning [] (no double extension).` };
+      }
+      const firstPayment = !row.last_payment_date;
+      const base = row.expiry_date > TODAY ? row.expiry_date : TODAY;
+      const newExpiry = firstPayment ? row.expiry_date : addMonths(base, Number(row.plan_months));
+      const oldExpiry = row.expiry_date;
+      row.payment_status = 'Paid';
+      row.last_payment_date = TODAY;
+      row.expiry_date = newExpiry;
+      row.last_payment_ref = linkId;
+      return {
+        skipped: false,
+        source,
+        member_id: row.member_id,
+        first_payment: firstPayment,
+        old_expiry: oldExpiry,
+        base_used: firstPayment ? 'initial start_date expiry kept' : (oldExpiry > TODAY ? 'extended from old expiry_date' : 'extended from TODAY (was expired)'),
+        new_expiry: newExpiry,
+        last_payment_ref: linkId
+      };
+    }
+
+    function runWf3a(validSig) {
+      if (!validSig) {
+        document.getElementById('wf3a-log').textContent = '✗ BLOCKED (401): HMAC SHA256 signature mismatch against x-razorpay-signature header!\nWebhook stopped before reading Google Sheet.';
+        return;
+      }
+      const id = document.getElementById('wf3a-member').value;
+      const linkId = document.getElementById('wf3a-link-id').value.trim();
+      const amount = Number(document.getElementById('wf3a-amount').value);
+      const row = members.find(m => m.member_id === id);
+      if (!row) return;
+      const res = applyPaymentCompute(row, linkId, 'Razorpay payment_link.paid (₹' + amount + ' / ' + (amount * 100) + ' paise)');
+      document.getElementById('wf3a-log').textContent = JSON.stringify(res, null, 2);
+      renderAll();
+    }
+
+    function runWf3b() {
+      const phone = cleanPhone(document.getElementById('wf3b-phone').value);
+      const amount = Number(document.getElementById('wf3b-amount').value);
+      const mode = document.getElementById('wf3b-mode').value;
+      const row = members.find(m => m.phone === phone);
+      if (!row) {
+        document.getElementById('wf3b-log').textContent = `✗ No member found with normalized phone: ${phone}`;
+        return;
+      }
+      const ref = 'manual-' + Date.now();
+      const res = applyPaymentCompute(row, ref, `Manual ${mode} ₹${amount}`);
+      document.getElementById('wf3b-log').textContent = JSON.stringify(res, null, 2);
+      renderAll();
+    }
+
+    function renderWf4() {
+      const active = members.filter(r => r.expiry_date && r.expiry_date >= TODAY);
+      const expired = members.filter(r => r.expiry_date && r.expiry_date < TODAY);
+      const pending = members.filter(r => r.payment_status === 'Pending');
+      const names = list => list.length ? list.map(r => r.name).join(', ') : 'Koi nahi';
+      const emailText =
+        `Subject: Gym report ${TODAY}\n\n` +
+        `Gym report ${TODAY}\n` +
+        `Active members: ${active.length}\n` +
+        `Expired memberships: ${expired.length} (${names(expired)})\n` +
+        `Pending payments: ${pending.length} (${names(pending)})`;
+      document.getElementById('wf4-email-preview').textContent = emailText;
+      document.getElementById('wf4-wa-preview').innerHTML =
+        `<small>WHATSAPP TEMPLATE · UTILITY (Single line, no newlines)</small>Gym report ${TODAY}: Active ${active.length}, Expired ${expired.length}, Pending payments ${pending.length}. Poori list Sheet ke Dashboard tab par dekhein.`;
+    }
+
+    function simulateError() {
+      document.getElementById('wf5-log').textContent =
+        `Subject: ALERT: n8n workflow failed - 2 - Expiry Reminder\n\n` +
+        `Gym Manager Automation error alert:\n` +
+        `Workflow: 2 - Expiry Reminder\n` +
+        `Node: WhatsApp Send Template\n` +
+        `Error: (#132000) Number of parameters does not match the expected number of params\n` +
+        `Execution ID: demo-exec-4821\n` +
+        `Fix: Check Meta template {{1}} {{2}} parameter order in n8n node.`;
+    }
+
+    function updateQrPoster() {
+      const gym = document.getElementById('qr-gym-name').value || 'Your Gym';
+      const url = document.getElementById('qr-url').value.trim();
+      document.getElementById('poster-title').textContent = gym;
+      document.getElementById('poster-url').textContent = url;
+      document.getElementById('qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(url);
+    }
+
+    function exportCsv() {
+      const cols = ['member_id','name','phone','plan','plan_months','fee','start_date','expiry_date','payment_status','last_payment_date','last_reminder_date','last_payment_ref','whatsapp_consent'];
+      const csv = [cols.join(','), ...members.map(m => cols.map(c => `"${String(m[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'gym-manager-members-export.csv';
+      a.click();
+    }
+
+    function resetDemo() { members = initialMembers(); renderAll(); }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = orig, 1200);
+      });
+    }
+
+    const CHECKLIST_ITEMS = [
+      '01. n8n Cloud trial ya self-hosted Community Edition ready hai.',
+      '02. Google Sheet mein Members tab (12 columns + consent) aur Dashboard tab bana hai.',
+      '03. Date columns plain text YYYY-MM-DD mein hain.',
+      '04. Workflow 1 (member entry) test ho chuka hai, duplicate phone par bhi.',
+      '05. WhatsApp template approved hai aur reminder test number par pahunch gaya.',
+      '06. Consent checkbox form mein hai.',
+      '07. Workflow 3 (payment update) ka test payment ho chuka hai aur double-event par expiry ek hi baar badhti hai.',
+      '08. Webhook signature verify ho raha hai.',
+      '09. Workflow 4 ki report ke numbers haath se gine hue numbers se match karte hain.',
+      '10. Error Trigger workflow set hai.',
+      '11. Saare workflows publish/activate hain aur timezone Asia/Kolkata hai.',
+      '12. Client ko accounts, ownership aur handover document mil gaya hai.'
+    ];
+    let savedChecks = JSON.parse(localStorage.getItem('gymChecklist') || '[]');
+    function renderChecklist() {
+      const box = document.getElementById('checklist-container');
+      box.innerHTML = CHECKLIST_ITEMS.map((txt, i) => {
+        const done = savedChecks.includes(i);
+        return `<label class="checklist-item ${done ? 'done' : ''}" style="margin:0;cursor:pointer;">
+          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleCheck(${i})" />
+          <span>${txt}</span>
+        </label>`;
+      }).join('');
+      const pct = Math.round((savedChecks.length / CHECKLIST_ITEMS.length) * 100);
+      document.getElementById('checklist-progress-text').textContent = `${savedChecks.length} / 12 completed (${pct}%)`;
+      document.getElementById('checklist-bar').style.width = pct + '%';
+    }
+    function toggleCheck(i) {
+      savedChecks = savedChecks.includes(i) ? savedChecks.filter(x => x !== i) : [...savedChecks, i];
+      localStorage.setItem('gymChecklist', JSON.stringify(savedChecks));
+      renderChecklist();
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('section.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.getElementById('wf1-start').value = TODAY;
+    updateQrPoster();
+    renderChecklist();
+    renderAll();
+  </script>
+</body>
+</html>

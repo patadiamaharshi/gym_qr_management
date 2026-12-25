@@ -1,0 +1,162 @@
+{
+  "name": "3B - Payment Update (Cash & UPI Manual Form)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Record Payment",
+        "formDescription": "Cash ya UPI payment confirm karne ke liye member ka phone, amount aur payment mode bharein.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Phone",
+              "fieldType": "text",
+              "placeholder": "10 digit mobile or 91XXXXXXXXXX",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Amount",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Payment Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  { "option": "Cash" },
+                  { "option": "UPI" }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf3b-form",
+      "name": "Record Payment Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [220, 300],
+      "webhookId": "gym-record-payment"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const f = $input.first().json;\nlet phone = String(f['Phone'] || '').replace(/\\D/g, '');\nif (phone.length === 10) phone = '91' + phone;\nreturn [{\n  json: {\n    phone,\n    amount_paid: Number(f['Amount'] || 0),\n    payment_mode: f['Payment Mode'],\n    link_id: 'manual-' + Date.now()\n  }\n}];"
+      },
+      "id": "wf3b-clean",
+      "name": "Normalize Phone & Ref ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "phone",
+              "lookupValue": "={{ $json.phone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf3b-get",
+      "name": "Get Row(s) by phone",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [680, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function addMonths(isoDate, months) {\n  const [y, m, d] = isoDate.split('-').map(Number);\n  const total = (m - 1) + months;\n  const ny = y + Math.floor(total / 12);\n  const nm = total % 12;\n  const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();\n  const nd = Math.min(d, lastDay);\n  return ny + '-' + String(nm + 1).padStart(2, '0') + '-' + String(nd).padStart(2, '0');\n}\n\nconst row = $input.first().json;\nconst pay = $('Normalize Phone & Ref ID').first().json;\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });\n\nif (row.last_payment_ref === pay.link_id) return [];\n\nconst firstPayment = !row.last_payment_date;\nconst base = row.expiry_date > today ? row.expiry_date : today;\nconst newExpiry = firstPayment ? row.expiry_date : addMonths(base, Number(row.plan_months));\n\nreturn [{\n  json: {\n    member_id: row.member_id,\n    payment_status: 'Paid',\n    last_payment_date: today,\n    expiry_date: newExpiry,\n    last_payment_ref: pay.link_id\n  }\n}];"
+      },
+      "id": "wf3b-compute",
+      "name": "Compute New Expiry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "member_id": "={{ $json.member_id }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "last_payment_date": "={{ $json.last_payment_date }}",
+            "expiry_date": "={{ $json.expiry_date }}",
+            "last_payment_ref": "={{ $json.last_payment_ref }}"
+          },
+          "matchingColumns": ["member_id"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf3b-update",
+      "name": "Update Row (Paid)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1160, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Record Payment Form": {
+      "main": [[{ "node": "Normalize Phone & Ref ID", "type": "main", "index": 0 }]]
+    },
+    "Normalize Phone & Ref ID": {
+      "main": [[{ "node": "Get Row(s) by phone", "type": "main", "index": 0 }]]
+    },
+    "Get Row(s) by phone": {
+      "main": [[{ "node": "Compute New Expiry", "type": "main", "index": 0 }]]
+    },
+    "Compute New Expiry": {
+      "main": [[{ "node": "Update Row (Paid)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}

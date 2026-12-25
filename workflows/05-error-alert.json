@@ -1,0 +1,45 @@
+{
+  "name": "5 - Error Alert Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "wf5-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_ADMIN_ALERT_EMAIL",
+        "subject": "=ALERT: n8n workflow failed - {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=Gym Manager Automation error alert:\n\nWorkflow: {{ $json.workflow.name }}\nNode: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nExecution ID: {{ $json.execution.id }}\nExecution URL: {{ $json.execution.url }}",
+        "options": {}
+      },
+      "id": "wf5-gmail-alert",
+      "name": "Send Failure Email Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [520, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [[{ "node": "Send Failure Email Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {},
+  "tags": [{ "name": "gym-manager" }]
+}
